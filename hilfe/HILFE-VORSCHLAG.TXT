@@ -1,0 +1,69 @@
+GEOGRUNDRISS HILFE - VORSCHLAG
+==============================
+
+In GeoWrite schreiben und zur FreeGEOS-Hilfe "GeoGrundriss Hilfe"
+umwandeln (USERDATA\HELP). Kontext der ersten Seite: TOC. Das Programm
+ruft TOC auf (Hilfeknopf im Hauptfenster). Verweise "(Seite ...)" werden
+Hyperlinks.
+
+--------------------------------------------------------------------
+Seite TOC: GeoGrundriss
+--------------------------------------------------------------------
+Mit GeoGrundriss zeichnen Sie den Grundriss einer Wohnung oder eines
+Hauses und richten ihn ein.
+
+  - Wände und Räume (Seite WAENDE)
+  - Türen und Fenster (Seite OEFFNUNG)
+  - Möbel und Bauteile (Seite MOEBEL)
+  - Flächen, Maße und Liste (Seite FLAECHE)
+  - Maßstab, Gitter und Einrasten (Seite MASSSTAB)
+  - Zeichnen wie in GeoDraw (Seite ZEICHNEN)
+
+--------------------------------------------------------------------
+Seite WAENDE: Wände und Räume
+--------------------------------------------------------------------
+Wählen Sie die Wanddicke und das Werkzeug Raum. Ziehen Sie mit der Maus
+von einer Ecke zur anderen: vier Wände entstehen auf einmal. Mit dem
+Werkzeug Wand ziehen Sie einzelne Wände. Enden rasten an Wänden ein.
+Für schräge Wände schalten Sie im Menü Grundriss "Nur rechtwinklig
+zeichnen" aus. Genaue Maße tippen Sie unter "Raum nach Maß" und "Wand
+nach Maß" ein. Eine Wand nach Maß beginnt am Ende der letzten Wand.
+
+--------------------------------------------------------------------
+Seite OEFFNUNG: Türen und Fenster
+--------------------------------------------------------------------
+Wählen Sie Art und Breite und klicken Sie auf eine Wand. Die Wandseite,
+auf der die Maus steht, bestimmt, wohin die Tür aufgeht. Türen und
+Fenster lassen sich mit Umformen/Spiegeln umdrehen.
+
+--------------------------------------------------------------------
+Seite MOEBEL: Möbel und Bauteile
+--------------------------------------------------------------------
+"Möbel..." öffnet die Auswahl. Wählen Sie Gruppe und Stück, ändern Sie
+bei Bedarf Breite, Tiefe und Drehung und klicken Sie in den Grundriss.
+In Wandnähe stellt sich das Stück an die Wand. Das Fenster darf offen
+bleiben. Zum Verschieben das Stück mit dem Zeiger anklicken und am
+mittleren Griff ziehen.
+
+--------------------------------------------------------------------
+Seite FLAECHE: Flächen, Maße und Liste
+--------------------------------------------------------------------
+Mit dem Werkzeug m2 klicken Sie in einen geschlossenen Raum: Name und
+Fläche erscheinen, eine alte Beschriftung wird ersetzt. Mit schrägen
+Wänden ist die Fläche eine Näherung. Mit dem Werkzeug Maß ziehen Sie
+eine Maßlinie. Die Raum- und Möbelliste zählt alles zusammen; sie lässt
+sich in den Grundriss einsetzen. Nach Änderungen setzen Sie Flächen,
+Maße und Liste neu.
+
+--------------------------------------------------------------------
+Seite MASSSTAB: Maßstab, Gitter und Einrasten
+--------------------------------------------------------------------
+Der Maßstab gehört zum Dokument. Beim Wechsel fragt das Programm, ob es
+den vorhandenen Grundriss umrechnen soll. Das Lineal zeigt Papiermaß.
+
+--------------------------------------------------------------------
+Seite ZEICHNEN: Zeichnen wie in GeoDraw
+--------------------------------------------------------------------
+Alle übrigen Werkzeuge und Menüs arbeiten wie in GeoDraw. Möbel, Türen
+und Maße sind Gruppen: Sie können sie färben, drehen, spiegeln,
+kopieren und mit "Gruppierung aufheben" in Teile zerlegen.

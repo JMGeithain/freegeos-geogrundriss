@@ -1,0 +1,39 @@
+GEOGRUNDRISS 1.0 FÜR FREEGEOS
+=============================
+
+Grundrisse von Wohnungen und Häusern zeichnen, vermaßen und möblieren.
+Enthält die Werkzeuge, Menüs und Leisten von GeoDraw und dazu das Menü
+und die Leiste "Grundriss".
+
+INSTALLATION
+  GRUNDR.GEO (oder GRUNDREC.GEO, die Fehlerprüf-Version) in den Ordner
+  WORLD der FreeGEOS-Installation kopieren.
+  BEISPIEL.000 (Beispielwohnung) in den Ordner DOCUMENT kopieren.
+
+SCHRITT FÜR SCHRITT
+  1. Raum: Außenwände mit der Maus aufziehen.
+  2. Wand: dünnere Wanddicke wählen, Innenwände ziehen. Die Enden
+     rasten an vorhandenen Wänden ein.
+  3. Tür, Fenster: auf die Wand klicken.
+  4. m2: Raumnamen wählen, in den Raum klicken.
+  5. Möbel...: Stück wählen, ins Blatt klicken. In Wandnähe stellt es
+     sich an die Wand.
+  Esc oder ein zweiter Klick auf das Werkzeug führt zum Zeiger zurück.
+
+GENAUE MASSE (Menü Grundriss)
+  Raum nach Maß, Wand nach Maß (auch mit Winkel), Maßstab 1:20 bis
+  1:250, Gitter, Einrasten, Raum- und Möbelliste.
+
+GUT ZU WISSEN
+  Das Lineal zeigt Papiermaß; nur bei 1:100 ist 1 cm gerade 1 m.
+  Strg+Z nimmt den letzten Schritt zurück, noch einmal gedrückt stellt
+  es ihn wieder her. Ein Maßstabwechsel ist davon ausgenommen.
+  Mit schrägen Wänden ist die Raumfläche eine Näherung.
+  Flächen, Maße und Liste nach Änderungen neu setzen.
+  Verschieben: Stück anklicken und am mittleren Griff ziehen.
+
+ANDERS ALS IN GEODRAW
+  Keine Benutzerebenen, kein Vorlagen-Assistent. Bilddateien über
+  Datei/Grafik importieren. Neue Formen sind weiß gefüllt.
+
+2026 (c) Johannes Möller, Syhra - Apache-2.0
