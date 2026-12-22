@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gdraw.goh  -  alles, was GeoDraw kann
  *
  *  GeoDraw ist im Kern eine Sammlung von GEOS-Steuerungen (Controllern)
@@ -265,20 +265,30 @@
     GII_visibility = GIV_DIALOG;
     GTCI_toolboxList = @GDToolboxList;
     GTCI_toolGroupList = @GDToolGroupList;
+    /* GEOS sichert die Anordnung nur als Nummern in den beiden Listen und
+     * prueft beim Laden nichts. ACHTUNG: Wer eine der Listen aendert, muss
+     * hier einen neuen Abschnitt fuer GEOS.INI nennen, sonst wird eine alte
+     * Anordnung falsch gelesen. */
+    ATTR_GEN_INIT_FILE_CATEGORY = "GeoGrundriss Leisten 2";
+    ATTR_GEN_USES_HIERARCHICAL_INIT_FILE_CATEGORY;  /* den eigenen benutzen */
 }
 @chunk ToolboxInfo GDToolboxList[] = {
     { @GDTopBar, @GDTopBarName },
     { @GDLeftBar, @GDLeftBarName },
     { @GDRightBar, @GDRightBarName },
     { @GDBottomBar, @GDBottomBarName },
+    { @GPPlanBar, @GDPlanBarName },
     { @GDFloatingToolbox, @GDFloatBarName }
 };
 @chunk char GDTopBarName[]    = "\206ber dem Grundriss";
 @chunk char GDLeftBarName[]   = "Links";
 @chunk char GDRightBarName[]  = "Rechts";
 @chunk char GDBottomBarName[] = "Unter dem Grundriss";
+@chunk char GDPlanBarName[]   = "Leiste Grundriss";
 @chunk char GDFloatBarName[]  = "Schwebender Werkzeugkasten";
 @chunk ToolGroupInfo GDToolGroupList[] = {
+    { @GPWallTools }, { @GPRoomTools }, { @GPAreaTools }, { @GPDoorTools },
+    { @GPWindowTools }, { @GPSymbolTools }, { @GPDimTools },
     { @GDDocTools }, { @GDPrintTools }, { @GDEditTools }, { @GDViewTools },
     { @GDDisplayTools }, { @GDDuplicateTools }, { @GDPasteInsideTools },
     { @GDGrObjTools }, { @GDBitmapTools }, { @GDAreaColorTools },
@@ -651,6 +661,9 @@
     GI_comp = @GDFlipTools, @GDDepthTools, @GDGroupTools, @GDDuplicateTools,
               @GDPasteInsideTools;
     GII_visibility = GIV_DIALOG;
+    /* Gruppen nebeneinander; zieht man den Kasten schmaler, brechen sie
+     * zwischen den Gruppen in die naechste Zeile um */
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
     HINT_ALLOW_CHILDREN_TO_WRAP;
     HINT_TOOLBOX;
     HINT_INTERACTION_MAKE_RESIZABLE;

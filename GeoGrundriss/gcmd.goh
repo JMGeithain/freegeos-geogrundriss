@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gcmd.goh  -  Befehle aus Menue und Leiste "Grundriss" und
  *                          aus den Dialogen (Prozess-Thread)
  *
@@ -13,7 +13,13 @@
 
 /***********************************************************************
  *              Werkzeug und Einstellungen
+ ***********************************************************************
+ * Die Listen in Menue und Leiste schicken ihre Wahl als "selection"
+ * (die Nummer GII_identifier des Eintrags). Bei Massen ist das gleich der
+ * Wert in Millimetern, darum genuegt es, ihn zu merken.
  ***********************************************************************/
+
+/* Werkzeug gewaehlt; nochmal geklickt = nichts gewaehlt = ausschalten */
 @method GProcessClass, MSG_GP_SET_TOOL
 {
     SetTool((numSelections == 0) ? T_NONE : selection);
@@ -25,7 +31,7 @@
 @method GProcessClass, MSG_GP_SET_WIN_WIDTH  { winMm = selection; }
 @method GProcessClass, MSG_GP_SET_NAME       { roomName = selection; }
 @method GProcessClass, MSG_GP_SET_SNAP       { snapMm = selection; }
-@method GProcessClass, MSG_GP_SET_OPTS       { opts = selectedBooleans; }
+@method GProcessClass, MSG_GP_SET_OPTS       { opts = selectedBooleans; }  /* OP_... */
 
 /* Gitter des Lineals nach gridMm und Massstab stellen */
 static void _near
@@ -44,6 +50,7 @@ UpdateGrid(void)
     @call gBody::MSG_GB_INVALIDATE();
 }
 
+/* andere Gitterweite gewaehlt (0 = kein Gitter) */
 @method GProcessClass, MSG_GP_SET_GRID
 {
     gridMm = selection;
@@ -55,7 +62,14 @@ UpdateGrid(void)
  ***********************************************************************
  * ZWECK:       Massstab des aktiven Grundrisses aendern; auf Wunsch wird
  *              die vorhandene Zeichnung umgerechnet.
+ * VORGEHEN:    Nur fragen, wenn schon etwas gezeichnet ist.
+ *                Ja        alles umrechnen, wirkliche Masse bleiben
+ *                Nein      Zeichnung bleibt, nur Neues im neuen Massstab
+ *                sonst     (Fenster geschlossen) alten Massstab behalten
  ***********************************************************************/
+/* Massstab im Zeichenblatt ablegen, damit er mitgespeichert wird. Ein
+ * Objekt muss gesperrt sein, solange man seine Variablen anfasst;
+ * ObjMarkDirty sagt der Datei, dass sich der Block geaendert hat. */
 static void _near
 StoreScale(word s)
 {
@@ -68,6 +82,7 @@ StoreScale(word s)
     MemUnlock(OptrToHandle(gBody));
 }
 
+/* Massstab des aktiven Zeichenblatts lesen */
 static word _near
 ReadScale(void)
 {
@@ -131,7 +146,7 @@ VisibleCenter(FPt *c)
     r.RD_left = r.RD_top = 0;
     r.RD_right = DEF_WIDTH;
     r.RD_bottom = DEF_HEIGHT;
-    if (gs) {
+    if (gs) {                                   /* sonst Blattmitte */
         GrGetWinBoundsDWord(gs, &r);
         GrDestroyState(gs);
     }
@@ -141,6 +156,7 @@ VisibleCenter(FPt *c)
     c->y = PtFromMm(SnapMm(MmFromPt(c->y)));
 }
 
+/* Knopf "Raum einsetzen": lichte Masse in cm lesen, Raum zeichnen */
 @method GProcessClass, MSG_GP_ROOM_APPLY
 {
     sdword w, h;
@@ -150,7 +166,7 @@ VisibleCenter(FPt *c)
     w = @call GPRWidth::MSG_GEN_VALUE_GET_VALUE();
     h = @call GPRDepth::MSG_GEN_VALUE_GET_VALUE();
     w = (w >> 16) * 10 + wallMm;                /* licht -> Wandmitten */
-    h = (h >> 16) * 10 + wallMm;
+    h = (h >> 16) * 10 + wallMm;                /* >> 16: Ganzzahl; cm -> mm */
     VisibleCenter(&c);
     a.x = c.x - PtFromMm(w / 2);
     a.y = c.y - PtFromMm(h / 2);
@@ -160,8 +176,11 @@ VisibleCenter(FPt *c)
     Deselect();
 }
 
+/* Knopf "Wand zeichnen": schliesst an die letzte Wand an, so laesst sich
+ * ein ganzer Grundriss aus einer Massliste eintippen */
 @method GProcessClass, MSG_GP_WALL_APPLY
 {
+    /* rechts, unten, links, oben */
     static const sbyte dirX[4] = { 1, 0, -1, 0 }, dirY[4] = { 0, 1, 0, -1 };
     sdword len;
     WWFixedAsDWord ang;
@@ -189,7 +208,7 @@ VisibleCenter(FPt *c)
     MakeEnd();
     UndoEnd();
     Deselect();
-    lastEnd = b;
+    lastEnd = b;                                /* hier geht es weiter */
     haveLast = TRUE;
 }
 
@@ -224,6 +243,7 @@ SelectSymbol(word id, Boolean tool)
     if (gBody) SetTool(T_SYMBOL);
 }
 
+/* andere Gruppe (Wohnen, Schlafen ...): Liste neu fuellen */
 @method GProcessClass, MSG_GP_SET_CATEGORY
 {
     word n, first;
@@ -245,6 +265,7 @@ SelectSymbol(word id, Boolean tool)
     @call list::MSG_GEN_DYNAMIC_LIST_REPLACE_ITEM_TEXT(item, buf);
 }
 
+/* Stueck in der Liste angeklickt */
 @method GProcessClass, MSG_GP_SET_SYMBOL
 {
     word n, first = CatStart(symCat, &n);
@@ -252,6 +273,7 @@ SelectSymbol(word id, Boolean tool)
     if (selection < n) SelectSymbol(first + selection, TRUE);
 }
 
+/* Drehung, Breite und Tiefe aus dem Fenster "Moebel und Bauteile" */
 @method GProcessClass, MSG_GP_SET_ROT { symRot = selection; }
 
 @method GProcessClass, MSG_GP_SET_SYM_W
@@ -269,8 +291,9 @@ SelectSymbol(word id, Boolean tool)
 /***********************************************************************
  *              Raum- und Moebelliste
  ***********************************************************************/
-#define LIST_MAX    3000
+#define LIST_MAX    3000        /* Platz fuer den Listentext in Zeichen */
 
+/* Knopf "Berechnen": Text aufbauen und im Dialog zeigen */
 @method GProcessClass, MSG_GP_LIST_UPDATE
 {
     MemHandle mh;

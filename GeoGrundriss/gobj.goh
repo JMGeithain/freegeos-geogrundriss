@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gobj.goh  -  Zeichenobjekte erzeugen und wiederfinden
  *
  *  Alle Teile eines Grundrisses sind gewoehnliche Objekte der GrObj-
@@ -18,6 +18,8 @@
 
 #pragma code_seg("ObjCode")
 
+/* Die Bibliothek uebergibt 16.16-Zahlen als Struktur WWFixed, gerechnet
+ * wird mit WWFixedAsDWord. WW(f) sieht dieselben 4 Byte als Zahl an. */
 #define WW(f)   (*(WWFixedAsDWord *) &(f))      /* WWFixed <-> dword */
 
 /* ---- Farben: Nummer -> Rot, Gruen, Blau ---- */
@@ -55,12 +57,14 @@ NewShape(ClassStruct *class, FPt *c, WWFixedAsDWord w, WWFixedAsDWord h, FPt *u)
     optr obj;
 
     obj = @call gBody::MSG_GB_INSTANTIATE_GROBJ(class);
+    /* Mitte: Ganzzahl und Bruchteil getrennt */
     bi.BI_center.PDF_x.DWF_int = (sword) IntegerOf(c->x);
     bi.BI_center.PDF_x.DWF_frac = FractionOf(c->x);
     bi.BI_center.PDF_y.DWF_int = (sword) IntegerOf(c->y);
     bi.BI_center.PDF_y.DWF_frac = FractionOf(c->y);
     WW(bi.BI_width) = w;
     WW(bi.BI_height) = h;
+    /* Drehmatrix aus der Richtung u: (cos, sin / -sin, cos) */
     WW(bi.BI_transform.GTM_e11) = u->x;
     WW(bi.BI_transform.GTM_e12) = u->y;
     WW(bi.BI_transform.GTM_e21) = -(sdword) u->y;
@@ -87,6 +91,7 @@ SetStyle(optr obj, byte fill, byte line, WWFixedAsDWord width, LineEnd end,
     GrObjBaseAreaAttrElement aa;
     GLineAttr la;
 
+    /* Flaeche; SDM_0 = durchsichtig, SDM_100 = deckend */
     memset(&aa, 0, sizeof(aa));
     aa.GOBAAE_r = rgb[fill][0];
     aa.GOBAAE_g = rgb[fill][1];
@@ -99,6 +104,7 @@ SetStyle(optr obj, byte fill, byte line, WWFixedAsDWord width, LineEnd end,
     aa.GOBAAE_areaInfo = GOAAIR_TRANSPARENT;
     @call obj::MSG_GO_SET_AREA_ATTR(&aa);
 
+    /* Linie */
     memset(&la, 0, sizeof(la));
     la.LA_r = rgb[line][0];
     la.LA_g = rgb[line][1];
@@ -109,6 +115,7 @@ SetStyle(optr obj, byte fill, byte line, WWFixedAsDWord width, LineEnd end,
     la.LA_mask = (line == C_NONE) ? SDM_0 : SDM_100;
     la.LA_lineStyle = LS_SOLID;
     WW(la.LA_miter) = MakeWWFixed(11);          /* Vorgabe von GrObj */
+    /* Marke: Ganzzahl = MARK_..., Bruchteil = Nummer */
     if (mark) WW(la.LA_miter) = ((dword) mark << 16) | id;
     la.LA_type = (byte) GOLAET_BASE;
     @call obj::MSG_GO_SET_LINE_ATTR((GrObjBaseLineAttrElement *) &la);
@@ -148,6 +155,8 @@ AddWall(FPt *a, FPt *b, word mm)
     FPt  c;
     optr o;
 
+    /* Eine Linie wird durch Mitte und (Breite, Hoehe) beschrieben; ihre
+     * Breite und Hoehe duerfen negativ sein */
     c.x = a->x + ((sdword) (b->x - a->x)) / 2;
     c.y = a->y + ((sdword) (b->y - a->y)) / 2;
     o = NewShape((ClassStruct *) &LineClass, &c, b->x - a->x, b->y - a->y, (FPt *) &ux);
@@ -190,6 +199,9 @@ AddText(FPt *c, word w, word h, char *s, word size, Boolean sup,
     @call obj::MSG_GO_INITIALIZE(&gi);
     SetStyle(obj, C_NONE, C_NONE, 0, LE_BUTTCAP, mark, 1);
 
+    /* Ein Text besteht aus zwei Objekten: dem Waechter (obj), der sich wie
+     * eine Zeichenform verhaelt, und dem eigentlichen Textobjekt (ward).
+     * TEXT_ADDRESS_PAST_END ... 0 = von Anfang bis Ende */
     ward = @call obj::MSG_GOVG_GET_VIS_WARD_OD();
     @call ward::MSG_VIS_TEXT_REPLACE_ALL_PTR(s, 0);
     @call ward::MSG_VIS_TEXT_SET_FONT_ID(FID_DTC_URW_SANS, TEXT_ADDRESS_PAST_END, 0);
@@ -224,6 +236,7 @@ AddList(FPt *c, word w, word h, char *s)
  * Verweis zeigt auf den Vater zurueck und ist am untersten Bit des
  * Chunk-Handles zu erkennen.
  ***********************************************************************/
+/* erstes Kind des Blatts (isGroup = FALSE) oder einer Gruppe (TRUE) */
 static optr
 FirstChild(optr parent, Boolean isGroup)
 {
@@ -236,6 +249,7 @@ FirstChild(optr parent, Boolean isGroup)
     return o;
 }
 
+/* naechstes Objekt derselben Ebene oder NullOptr */
 static optr
 NextChild(optr obj)
 {
@@ -272,6 +286,7 @@ UndoEnd(void)
     @call process::MSG_GEN_PROCESS_UNDO_END_CHAIN(TRUE);
 }
 
+/* letztes Objekt auf dem Blatt */
 static optr
 LastChild(void)
 {
@@ -349,6 +364,7 @@ GetMark(optr obj, word *id, WWFixedAsDWord *width)
     token = @call obj::MSG_GO_GET_GROBJ_LINE_TOKEN();
     if (token == CA_NULL_ELEMENT) return 0;             /* z.B. Gruppe */
     file = (VMFileHandle) MemGetInfo(bh, MGIT_OWNER_OR_VM_FILE_HANDLE);
+    /* Attributverwalter liegt im selben Block wie das Zeichenblatt */
     goam = ConstructOptr(bh, OptrToChunk(@GGoamTemplate));
     ObjLockObjBlock(bh);
     arr = ((GrObjAttributeManagerInstance *) ObjDerefGrObj(goam))->GOAMI_lineAttrArrayHandle;
@@ -393,6 +409,7 @@ CollectWalls(void)
                                                          gi->GOI_normalTransform));
         MemUnlock(OptrToHandle(o));
 
+        /* Vektor von der Mitte zum Ende, mit der Matrix gedreht */
         hw = (sdword) WW(t.OT_width) / 2;
         hh = (sdword) WW(t.OT_height) / 2;
         dx = GrMulWWFixed(hw, WW(t.OT_transform.GTM_e11)) +
@@ -403,6 +420,7 @@ CollectWalls(void)
         c.y = ((dword) t.OT_center.PDF_y.DWF_int << 16) | t.OT_center.PDF_y.DWF_frac;
 
         w = &walls[nWalls];
+        /* Anfang = Mitte - Vektor, Ende = Mitte + Vektor */
         w->a.x = c.x - dx;
         w->a.y = c.y - dy;
         w->b.x = c.x + dx;
@@ -410,6 +428,7 @@ CollectWalls(void)
         w->th = width;
         w->len = Hypot(w->b.x - w->a.x, w->b.y - w->a.y);
         if (w->len < 0x8000) continue;                  /* kuerzer als 1/2 Punkt */
+        /* Richtung auf Laenge 1 bringen */
         w->u.x = GrSDivWWFixed(w->b.x - w->a.x, w->len);
         w->u.y = GrSDivWWFixed(w->b.y - w->a.y, w->len);
         nWalls++;

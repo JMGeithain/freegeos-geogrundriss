@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     grundr.goc  -  Hauptdatei: Typen, Klassen, Variablen,
  *                            Programm- und Dokumentobjekte
  *
@@ -8,7 +8,7 @@
  *
  *    - Waende, Raeume, Tueren, Fenster, Durchgaenge, Moebel, Masse
  *      und Raumflaechen in echten Metern, massstabsgetreu auf dem Blatt
- *      (1:20 bis 1:200),
+ *      (1:20 bis 1:250),
  *    - dazu alles, was GeoDraw kann: Zeiger, Drehen, Text, Linien,
  *      Formen, Kurven, Bitmaps, Farben, Verlaeufe, Gruppen, Ausrichten,
  *      Import/Export, Lineale, Gitter, Hilfslinien, Drucken ...
@@ -28,6 +28,30 @@
  *    Marke: die Gehrungsgrenze (miterLimit), die bei einzelnen Linien
  *    sonst keine Wirkung hat. Siehe MARK_... und GetMark().
  *
+ *  SO LIEST MAN DEN QUELLTEXT AM BESTEN - Beispiel "Wand ziehen"
+ *    1. Klick auf den Knopf Wand: die Werkzeugleiste (gplan.goh) schickt
+ *       MSG_GP_SET_TOOL an den Prozess; gcmd.goh ruft SetTool().
+ *    2. Maustaste im Blatt gedrueckt: GBodyClass bekommt
+ *       MSG_META_LARGE_START_SELECT (gtool.goh) und ruft ToolStart():
+ *       Waende einsammeln, Anfangspunkt einrasten, Vorschau zeigen.
+ *    3. Maus bewegt: MSG_META_LARGE_PTR -> ToolMove(): Endpunkt
+ *       einrasten, Vorschau und Statuszeile erneuern.
+ *    4. Maustaste losgelassen: MSG_META_LARGE_END_SELECT -> ToolEnd() ->
+ *       Finish() -> AddWall() (gobj.goh) legt die Linie in der
+ *       Dokumentdatei an.
+ *    Die anderen Werkzeuge gehen denselben Weg, nur mit anderen Zweigen
+ *    in den switch-Anweisungen.
+ *
+ *  GOC IN KUERZE (fuer Leser, die nur C kennen)
+ *    @object Klasse Name   legt ein Objekt fest (Menue, Knopf, Dialog ...)
+ *    @method Klasse, MSG   Funktion, die auf eine Nachricht antwortet
+ *    @call obj::MSG(...)   Nachricht schicken und auf Antwort warten
+ *    @send obj::MSG(...)   Nachricht abschicken und gleich weitermachen
+ *    @callsuper()          die geerbte Reaktion der Oberklasse ausfuehren
+ *    oself / pself         das Objekt selbst / Zeiger auf seine Variablen
+ *    optr                  Verweis auf ein Objekt: Block-Handle + Chunk
+ *    process               das Prozessobjekt des Programms
+ *
  *  AUFTEILUNG DES QUELLTEXTS
  *    grundr.goc   diese Datei
  *    gdraw.goh    Oberflaeche: alles aus GeoDraw (Menues, Leisten)
@@ -39,6 +63,7 @@
  *    gtool.goh    Werkzeuge: Maus, Fangen, Vorschau, Einsetzen
  *    garea.goh    Raumflaechen, Raumliste, Moebelliste, Massstab
  *    gcmd.goh     Befehle aus Menue, Leiste und Dialogen
+ *    gctrl.goh    Werkzeuggruppen Wand, Raum, Tuer ... fuer die Leisten
  *    gicon.goh    Programm- und Dokumentsymbol (tools/make_icon.py)
  *    glogo.goh    Logo im Info-Fenster
  *
@@ -138,6 +163,10 @@
 #define ATTR_CHUNK      0x10            /* Attributtabelle in ihrem VM-Block */
 #define PREV_W          150             /* Groesse der Moebel-Vorschau */
 #define PREV_H          110
+
+/* Linienstaerken in Punkten als 16.16-Zahl: 0x10000 waere 1 Punkt */
+#define HAIRLINE        0x4000          /* 1/4 Punkt: Moebel, Tueren, Masse */
+#define THINBOX         0x1000          /* 1/16 Punkt: Rechteck als Strich */
 
 /***********************************************************************
  *              Typen
@@ -247,9 +276,17 @@ typedef struct {
 /* Vorschau im Fenster "Moebel und Bauteile" */
 @class GPrevClass, VisContentClass;
     @message void MSG_GV_SHOW(word sym = cx, word w = dx, word h = bp);
+                                                /* Stueck, Masse in cm */
     @instance word GVI_sym = 0;
     @instance word GVI_w = 0;                   /* Breite und Tiefe in cm */
     @instance word GVI_h = 0;
+@endc;
+
+/* Steuerung fuer eine Werkzeuggruppe der Leiste "Grundriss" (gctrl.goh) */
+@class GPlanControlClass, GenControlClass;
+    @message void MSG_GPC_SHOW_TOOL(word tool = cx);    /* Knopf ein/aus */
+    @instance word GPCI_tool = T_NONE;          /* welches Werkzeug T_... */
+    @default GI_states = @default | GS_ENABLED;
 @endc;
 
 @classdecl GProcessClass, neverSaved;
@@ -258,6 +295,7 @@ typedef struct {
 @classdecl GBodyClass;
 @classdecl GHeadClass;
 @classdecl GPrevClass;
+@classdecl GPlanControlClass;
 
 /***********************************************************************
  *              Globale Variablen (Prozess-Thread)
@@ -330,7 +368,9 @@ static Boolean haveLast = FALSE;
         @GDSizeControl, @GDCharFG, @GDFontAttr, @GDCharBG, @GDJustControl,
         @GDParaSpacing, @GDLineSpacing, @GDParaBG, @GDMargins, @GDTabs,
         @GDDefTabs, @GDBorder, @GDBorderColor, @GDHyphen, @GDTextStyles,
-        @GDSpellControl, @GDSearchControl;
+        @GDSpellControl, @GDSearchControl,
+        @GPWallControl, @GPRoomControl, @GPAreaControl, @GPDoorControl,
+        @GPWindowControl, @GPSymbolControl, @GPDimControl;
     ATTR_GEN_INIT_FILE_CATEGORY = "GeoGrundriss";
     ATTR_GEN_APPLICATION_PRINT_CONTROL = @GDPrintControl;
     ATTR_GEN_HELP_FILE = "GeoGrundriss Hilfe";
@@ -360,7 +400,8 @@ static Boolean haveLast = FALSE;
               @GPPlanMenu, @GDTransformMenu, @GDArrangeMenu, @GDAttrMenu,
               @GDTextMenu, @GDDisplayControl,
               @GDTopBar, @GPPlanBar, @GDMiddle, @GPStatusLine, @GDBottomBar,
-              @GDGrObjToolControl, @GDBitmapToolControl, @GDAboutDialog;
+              @GDGrObjToolControl, @GDBitmapToolControl, @GPControls,
+              @GDAboutDialog;
     HINT_PRIMARY_FULL_SCREEN;
     HINT_CUSTOM_CHILD_SPACING = (SST_PIXELS | 2);
     ATTR_GEN_HELP_CONTEXT = "TOC";
@@ -390,7 +431,7 @@ static Boolean haveLast = FALSE;
     HINT_CENTER_CHILDREN_HORIZONTALLY;
 }
 @object GenGlyphClass GDAbout1 = { GI_visMoniker = "GeoGrundriss"; }
-@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.0"; }
+@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.1"; }
 @object GenGlyphClass GDAboutLogo = { GI_visMoniker = list { @MAboutLogo }; }
 @object GenGlyphClass GDAbout4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass GDAbout5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
@@ -573,3 +614,4 @@ static Boolean haveLast = FALSE;
 @include "garea.goh"
 @include "gtool.goh"
 @include "gcmd.goh"
+@include "gctrl.goh"

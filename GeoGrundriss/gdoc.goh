@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gdoc.goh  -  Dokument: anlegen, oeffnen, schliessen,
  *                          Lineale, Blattgroesse, Drucken
  *
@@ -290,6 +290,7 @@ UpdatePageControl(VMFileHandle file)
     @send process::MSG_GP_SYNC_UI();
 }
 
+/* ein anderes Dokument oder Fenster wird aktiv: Lineal abmelden */
 @method GDocumentClass, MSG_META_LOST_TARGET_EXCL
 {
     optr o = DocObj(pself->GDI_fileHandle, @GHorizRuler);
@@ -359,6 +360,7 @@ UpdatePageControl(VMFileHandle file)
     psr.PSR_layout = m.GMB_layout;
     psr.PSR_margins = m.GMB_margins;
     @call printCtrlOD::MSG_PRINT_CONTROL_SET_DOC_SIZE_INFO(&psr);
+    /* DF_PRINT: MSG_VIS_DRAW laesst dann Gitter und Rand weg */
     @call oself::MSG_VIS_DRAW(DF_PRINT, gstate);
     GrNewPage(gstate, PEC_FORM_FEED);
     @send printCtrlOD::MSG_PRINT_CONTROL_PRINTING_COMPLETED();
@@ -370,6 +372,7 @@ UpdatePageControl(VMFileHandle file)
  * Das Fenster traegt sich in die Liste der Fenster mit Linealen ein und
  * bekommt dann von der Lineal-Steuerung MSG_GD_UPDATE_RULERS.
  ***********************************************************************/
+/* Fenster erscheint: anmelden */
 @method GDisplayClass, MSG_SPEC_BUILD_BRANCH
 {
     @call application::MSG_META_GCN_LIST_ADD(oself,
@@ -377,6 +380,7 @@ UpdatePageControl(VMFileHandle file)
     @callsuper();
 }
 
+/* Fenster verschwindet: abmelden */
 @method GDisplayClass, MSG_SPEC_UNBUILD_BRANCH
 {
     @callsuper();
@@ -392,6 +396,8 @@ ShowView(optr view, Boolean on)
     else    @call view::MSG_GEN_SET_NOT_USABLE(VUM_NOW);
 }
 
+/* Benutzer hat im Menue Optionen/Lineale etwas umgestellt. Die Ecke
+ * zwischen den Linealen gibt es nur, wenn beide zu sehen sind. */
 @method GDisplayClass, MSG_GD_UPDATE_RULERS
 {
     MemHandle mh = OptrToHandle(oself);

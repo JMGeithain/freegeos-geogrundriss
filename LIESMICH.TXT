@@ -1,4 +1,4 @@
-GEOGRUNDRISS 1.0 FÜR FREEGEOS
+GEOGRUNDRISS 1.1 FÜR FREEGEOS
 =============================
 
 Grundrisse von Wohnungen und Häusern zeichnen, vermaßen und möblieren.
@@ -23,6 +23,12 @@ SCHRITT FÜR SCHRITT
 GENAUE MASSE (Menü Grundriss)
   Raum nach Maß, Wand nach Maß (auch mit Winkel), Maßstab 1:20 bis
   1:250, Gitter, Einrasten, Raum- und Möbelliste.
+
+WERKZEUGLEISTEN (Optionen/Werkzeugleisten einrichten)
+  Wand, Raum, Raumfläche, Tür, Fenster, Möbel und Maß sind eigene
+  Gruppen. Jede lässt sich einzeln in eine andere Leiste oder in den
+  schwebenden Werkzeugkasten setzen, der beim Schmalerziehen umbricht.
+  Optionen/Einstellungen sichern merkt sich die Anordnung.
 
 GUT ZU WISSEN
   Das Lineal zeigt Papiermaß; nur bei 1:100 ist 1 cm gerade 1 m.

@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gmath.goh  -  Rechnen: Millimeter <-> Punkte, Laengen,
  *                           Zahlen als Text
  *
@@ -61,6 +61,8 @@ SnapMm(sdword mm)
     return ((mm + s / 2) / s) * s;
 }
 
+/* Betrag. WWFixedAsDWord ist ohne Vorzeichen, die Werte darin haben aber
+ * eins; darum stehen ueberall die Umwandlungen nach (sdword). */
 static WWFixedAsDWord
 AbsW(WWFixedAsDWord v)
 {
@@ -89,14 +91,15 @@ Hypot(WWFixedAsDWord dx, WWFixedAsDWord dy)
     return GrMulWWFixed(a, GrSqrRootWWFixed(t << 12) >> 6);
 }
 
-/* Skalarprodukt */
+/* Skalarprodukt. Hat b die Laenge 1, ist es die Laenge des Schattens von
+ * a auf b - so werden Lage und Abstand an Waenden gemessen. */
 static WWFixedAsDWord
 Dot(FPt *a, FPt *b)
 {
     return GrMulWWFixed(a->x, b->x) + GrMulWWFixed(a->y, b->y);
 }
 
-/* Punkt a + t * u */
+/* Punkt r = a + t * u: von a aus die Strecke t in Richtung u gehen */
 static void
 Along(FPt *r, FPt *a, FPt *u, WWFixedAsDWord t)
 {
@@ -110,6 +113,7 @@ Along(FPt *r, FPt *a, FPt *u, WWFixedAsDWord t)
  * Alle Funktionen haengen an p an und geben das neue Ende zurueck, so
  * lassen sie sich aneinanderreihen.
  ***********************************************************************/
+/* Text anhaengen */
 static char *
 PutS(char *p, const char *s)
 {
@@ -118,6 +122,8 @@ PutS(char *p, const char *s)
     return p;
 }
 
+/* ganze Zahl mit mindestens minDigits Stellen (vorn Nullen). Die Ziffern
+ * entstehen von hinten, darum der Zwischenspeicher. */
 static char *
 PutN(char *p, dword v, word minDigits)
 {

@@ -7,6 +7,7 @@ und Leisten von GeoDraw und dazu das Menü und die Leiste **Grundriss**.
 ![Beispielwohnung](bilder/wohnung.png)
 
 [Möbel wählen](bilder/moebel.png) · [Raum- und Möbelliste](bilder/liste.png) ·
+[Schwebender Werkzeugkasten](bilder/werkzeugkasten.png) ·
 [Symbole](icon/vorschau.png)
 
 ## Installation
@@ -45,6 +46,13 @@ und Leisten von GeoDraw und dazu das Menü und die Leiste **Grundriss**.
 
 Ein zweiter Klick auf das Werkzeug oder Esc führt zum Zeiger zurück.
 
+**Leiste umbauen:** Wand, Raum, Raumfläche, Tür, Fenster, Möbel und Maß sind
+sieben eigene Werkzeuggruppen. Unter *Optionen → Werkzeugleisten einrichten*
+lässt sich jede einzeln in eine andere Leiste oder in den schwebenden
+Werkzeugkasten setzen; auch einzelne Teile (z. B. die Wanddicke) lassen sich
+ausblenden. Zieht man den Kasten schmaler, brechen die Gruppen um.
+*Optionen → Einstellungen sichern* merkt sich die Anordnung.
+
 **Gut zu wissen**
 
 - Das Lineal zeigt Papiermaß. Nur bei 1:100 ist 1 cm am Lineal gerade 1 m.
@@ -75,8 +83,11 @@ herein statt über *Öffnen*. Neue Formen sind weiß statt schwarz gefüllt.
 - `grundr.goc` Klassen und Oberfläche, `gdraw.goh` GeoDraw-Teil, `gplan.goh`
   Menü/Leiste/Dialoge Grundriss, `gdoc.goh` Dokument und Druck, `gtool.goh`
   Mauswerkzeuge, `gobj.goh` Zeichenobjekte und Rückgängig, `garea.goh`
-  Flächen, Liste, Maßstab, `gsym.goh` Möbel, `gcmd.goh` Befehle, `gmath.goh`
+  Flächen, Liste, Maßstab, `gsym.goh` Möbel, `gcmd.goh` Befehle, `gctrl.goh`
+  Werkzeuggruppen, `gmath.goh`
   Umrechnung.
+- Einstieg in den Quelltext: Der Kopf von `grundr.goc` erklärt Aufbau und
+  Ablauf am Beispiel „Wand ziehen“ und die wichtigsten GOC-Begriffe.
 - Alle Teile sind Objekte der GrObj-Bibliothek. Woran das Programm Wände,
   Möbel und Beschriftungen wiedererkennt, steht in `grundr.goc` (Marke).
 - `tools/make_icon.py` erzeugt die Symbole, `tools/pruefe_tasten.py` prüft
@@ -93,6 +104,13 @@ cd $LOCAL_ROOT/Appl/GeoGrundriss
 mkmf && pmake depend
 pmake grundr.geo grundrec.geo
 ```
+
+## Änderungen
+
+- **1.1** – sieben eigene Werkzeuggruppen statt einer festen Leiste,
+  schwebender Werkzeugkasten bricht um, ausführlichere Kommentare. Eine in
+  1.0 gesicherte Leisten-Anordnung wird nicht übernommen.
+- **1.0** – erste Fassung.
 
 ---
 

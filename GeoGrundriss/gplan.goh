@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gplan.goh  -  Oberflaeche des Grundriss-Teils:
  *                           Menue und Leiste "Grundriss", Dialoge, Texte
  *
@@ -75,77 +75,87 @@
 
 /***********************************************************************
  *              Leiste "Grundriss"
+ ***********************************************************************
+ * Jedes Werkzeug ist eine eigene Steuerung (GPlanControlClass) mit einer
+ * eigenen Werkzeuggruppe, genau wie die Leisten von GeoDraw. Dadurch
+ * laesst sich jede Gruppe mit "Werkzeugleisten einrichten" einzeln in eine
+ * andere Leiste oder in den schwebenden Werkzeugkasten setzen, und die
+ * Leisten koennen zwischen den Gruppen umbrechen.
  ***********************************************************************/
 @start PlanUI;
 
 @object GenInteractionClass GPPlanBar = {
-    GI_comp = @GPToolList, @GPMoebelTrigger, @GPWallBox, @GPDoorKindBox,
-              @GPDoorBox, @GPWinBox, @GPNameBox;
+    GI_comp = @GPWallTools, @GPRoomTools, @GPAreaTools, @GPDoorTools,
+              @GPWindowTools, @GPSymbolTools, @GPDimTools;
     HINT_TOOLBOX;
     HINT_EXPAND_WIDTH_TO_FIT_PARENT;
     HINT_ALLOW_CHILDREN_TO_WRAP;
     HINT_ORIENT_CHILDREN_HORIZONTALLY;
-    HINT_CENTER_CHILDREN_VERTICALLY;
-    HINT_CUSTOM_CHILD_SPACING = (SST_PIXELS | 6);
 }
-/* Werkzeuge als Bildknoepfe; keins gewaehlt = GeoDraw-Werkzeug aktiv */
-@object GenItemGroupClass GPToolList = {
-    GI_comp = @GPTWall, @GPTRoom, @GPTDoor, @GPTWindow, @GPTSymbol, @GPTDim,
-              @GPTArea;
-    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;
+@object GenToolGroupClass GPWallTools = {
+    GTGI_controller = @GPWallControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPRoomTools = {
+    GTGI_controller = @GPRoomControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPAreaTools = {
+    GTGI_controller = @GPAreaControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPDoorTools = {
+    GTGI_controller = @GPDoorControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPWindowTools = {
+    GTGI_controller = @GPWindowControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPSymbolTools = {
+    GTGI_controller = @GPSymbolControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GPDimTools = {
+    GTGI_controller = @GPDimControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+
+/* die Steuerungen selbst; sie haben nur Werkzeuge, kein Menue */
+@object GenInteractionClass GPControls = {
+    GI_comp = @GPWallControl, @GPRoomControl, @GPAreaControl, @GPDoorControl,
+              @GPWindowControl, @GPSymbolControl, @GPDimControl;
+}
+@object GPlanControlClass GPWallControl = { GPCI_tool = T_WALL; }
+@object GPlanControlClass GPRoomControl = { GPCI_tool = T_ROOM; }
+@object GPlanControlClass GPAreaControl = { GPCI_tool = T_AREA; }
+@object GPlanControlClass GPDoorControl = { GPCI_tool = T_DOOR; }
+@object GPlanControlClass GPWindowControl = { GPCI_tool = T_WINDOW; }
+@object GPlanControlClass GPSymbolControl = { GPCI_tool = T_SYMBOL; }
+@object GPlanControlClass GPDimControl = { GPCI_tool = T_DIM; }
+
+@end PlanUI;
+
+/* Bausteine der Werkzeuggruppen. GEOS kopiert sie fuer jede Leiste, in der
+ * die Gruppe steht; darum ist jede ein eigener Block und am Anfang nicht
+ * benutzbar. Die aufklappenden Listen zeigen immer die aktuelle Wahl. */
+
+@start WallToolUI, notDetachable;
+@object GenItemGroupClass GTWallTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTWallItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
     GIGI_destination = process;
     GIGI_applyMsg = MSG_GP_SET_TOOL;
-    HINT_ORIENT_CHILDREN_HORIZONTALLY;
     HINT_ITEM_GROUP_TOOLBOX_STYLE;
 }
-@object GenItemClass GPTWall = {
+@object GenItemClass GTWallItem = {
     GI_visMoniker = list { @GToolWallMoniker };
     GII_identifier = T_WALL;
     ATTR_GEN_FOCUS_HELP = @HelpWall;
 }
-@object GenItemClass GPTRoom = {
-    GI_visMoniker = list { @GToolRoomMoniker };
-    GII_identifier = T_ROOM;
-    ATTR_GEN_FOCUS_HELP = @HelpRoom;
-}
-@object GenItemClass GPTDoor = {
-    GI_visMoniker = list { @GToolDoorMoniker };
-    GII_identifier = T_DOOR;
-    ATTR_GEN_FOCUS_HELP = @HelpDoor;
-}
-@object GenItemClass GPTWindow = {
-    GI_visMoniker = list { @GToolWindowMoniker };
-    GII_identifier = T_WINDOW;
-    ATTR_GEN_FOCUS_HELP = @HelpWindow;
-}
-@object GenItemClass GPTSymbol = {
-    GI_visMoniker = list { @GToolSymbolMoniker };
-    GII_identifier = T_SYMBOL;
-    ATTR_GEN_FOCUS_HELP = @HelpSymbol;
-}
-@object GenItemClass GPTDim = {
-    GI_visMoniker = list { @GToolDimMoniker };
-    GII_identifier = T_DIM;
-    ATTR_GEN_FOCUS_HELP = @HelpDim;
-}
-@object GenItemClass GPTArea = {
-    GI_visMoniker = list { @GToolAreaMoniker };
-    GII_identifier = T_AREA;
-    ATTR_GEN_FOCUS_HELP = @HelpArea;
-}
-@object GenTriggerClass GPMoebelTrigger = {
-    GI_visMoniker = "M\232bel...";
-    GTI_destination = process;
-    GTI_actionMsg = MSG_GP_OPEN_SYM;
-}
-
-/* aufklappende Listen, die immer die aktuelle Wahl zeigen */
-@object GenInteractionClass GPWallBox = {
-    GI_visMoniker = "Wand:";
-    GI_comp = @GPWallList;
-    HINT_PLACE_MONIKER_TO_LEFT;
-}
-@object GenItemGroupClass GPWallList = {
+@object GenItemGroupClass GTWallThick = {
+    GI_states = @default & ~GS_USABLE;
     GI_comp = @GPW490, @GPW365, @GPW300, @GPW240, @GPW175, @GPW150, @GPW115,
               @GPW100, @GPW75, @GPW50;
     GIGI_selection = 240;
@@ -164,80 +174,24 @@
 @object GenItemClass GPW100 = { GI_visMoniker = "10 cm";   GII_identifier = 100; }
 @object GenItemClass GPW75  = { GI_visMoniker = "7,5 cm";  GII_identifier = 75; }
 @object GenItemClass GPW50  = { GI_visMoniker = "5 cm";    GII_identifier = 50; }
+@end WallToolUI;
 
-@object GenInteractionClass GPDoorKindBox = {
-    GI_visMoniker = "T\237r:";
-    GI_comp = @GPDoorKindList;
-    HINT_PLACE_MONIKER_TO_LEFT;
-}
-@object GenItemGroupClass GPDoorKindList = {
-    GI_comp = @GPDK0, @GPDK1, @GPDK2, @GPDK3;
-    GIGI_selection = DK_SINGLE;
+@start RoomToolUI, notDetachable;
+@object GenItemGroupClass GTRoomTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTRoomItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
     GIGI_destination = process;
-    GIGI_applyMsg = MSG_GP_SET_DOOR_KIND;
-    HINT_ITEM_GROUP_MINIMIZE_SIZE;
-    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
 }
-@object GenItemClass GPDK0 = { GI_visMoniker = "Dreht\237r";     GII_identifier = DK_SINGLE; }
-@object GenItemClass GPDK1 = { GI_visMoniker = "Doppelt\237r";   GII_identifier = DK_DOUBLE; }
-@object GenItemClass GPDK2 = { GI_visMoniker = "Schiebet\237r"; GII_identifier = DK_SLIDE; }
-@object GenItemClass GPDK3 = { GI_visMoniker = "Durchgang";      GII_identifier = DK_OPEN; }
-
-@object GenInteractionClass GPDoorBox = {
-    GI_comp = @GPDoorList;
+@object GenItemClass GTRoomItem = {
+    GI_visMoniker = list { @GToolRoomMoniker };
+    GII_identifier = T_ROOM;
+    ATTR_GEN_FOCUS_HELP = @HelpRoom;
 }
-@object GenItemGroupClass GPDoorList = {
-    GI_comp = @GPD635, @GPD760, @GPD885, @GPD1010, @GPD1135, @GPD1260,
-              @GPD1510, @GPD1760, @GPD2010, @GPD2510;
-    GIGI_selection = 885;
-    GIGI_destination = process;
-    GIGI_applyMsg = MSG_GP_SET_DOOR_WIDTH;
-    HINT_ITEM_GROUP_MINIMIZE_SIZE;
-    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
-}
-@object GenItemClass GPD635  = { GI_visMoniker = "63,5 cm"; GII_identifier = 635; }
-@object GenItemClass GPD760  = { GI_visMoniker = "76 cm";   GII_identifier = 760; }
-@object GenItemClass GPD885  = { GI_visMoniker = "88,5 cm"; GII_identifier = 885; }
-@object GenItemClass GPD1010 = { GI_visMoniker = "1,01 m";  GII_identifier = 1010; }
-@object GenItemClass GPD1135 = { GI_visMoniker = "1,135 m"; GII_identifier = 1135; }
-@object GenItemClass GPD1260 = { GI_visMoniker = "1,26 m";  GII_identifier = 1260; }
-@object GenItemClass GPD1510 = { GI_visMoniker = "1,51 m";  GII_identifier = 1510; }
-@object GenItemClass GPD1760 = { GI_visMoniker = "1,76 m";  GII_identifier = 1760; }
-@object GenItemClass GPD2010 = { GI_visMoniker = "2,01 m";  GII_identifier = 2010; }
-@object GenItemClass GPD2510 = { GI_visMoniker = "2,51 m";  GII_identifier = 2510; }
-
-@object GenInteractionClass GPWinBox = {
-    GI_visMoniker = "Fenster:";
-    GI_comp = @GPWinList;
-    HINT_PLACE_MONIKER_TO_LEFT;
-}
-@object GenItemGroupClass GPWinList = {
-    GI_comp = @GPF510, @GPF635, @GPF885, @GPF1010, @GPF1260, @GPF1510,
-              @GPF1760, @GPF2010, @GPF2510, @GPF3010;
-    GIGI_selection = 1260;
-    GIGI_destination = process;
-    GIGI_applyMsg = MSG_GP_SET_WIN_WIDTH;
-    HINT_ITEM_GROUP_MINIMIZE_SIZE;
-    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
-}
-@object GenItemClass GPF510  = { GI_visMoniker = "51 cm";   GII_identifier = 510; }
-@object GenItemClass GPF635  = { GI_visMoniker = "63,5 cm"; GII_identifier = 635; }
-@object GenItemClass GPF885  = { GI_visMoniker = "88,5 cm"; GII_identifier = 885; }
-@object GenItemClass GPF1010 = { GI_visMoniker = "1,01 m";  GII_identifier = 1010; }
-@object GenItemClass GPF1260 = { GI_visMoniker = "1,26 m";  GII_identifier = 1260; }
-@object GenItemClass GPF1510 = { GI_visMoniker = "1,51 m";  GII_identifier = 1510; }
-@object GenItemClass GPF1760 = { GI_visMoniker = "1,76 m";  GII_identifier = 1760; }
-@object GenItemClass GPF2010 = { GI_visMoniker = "2,01 m";  GII_identifier = 2010; }
-@object GenItemClass GPF2510 = { GI_visMoniker = "2,51 m";  GII_identifier = 2510; }
-@object GenItemClass GPF3010 = { GI_visMoniker = "3,01 m";  GII_identifier = 3010; }
-
-/* Name fuer das Werkzeug Raumflaeche und fuer neue Raeume */
-@object GenInteractionClass GPNameBox = {
-    GI_visMoniker = "Raum:";
-    GI_comp = @GPNameList;
-    HINT_PLACE_MONIKER_TO_LEFT;
-}
-@object GenItemGroupClass GPNameList = {
+@object GenItemGroupClass GTRoomName = {
+    GI_states = @default & ~GS_USABLE;
     GI_comp = @GPN1, @GPN2, @GPN3, @GPN4, @GPN5, @GPN6, @GPN7, @GPN8, @GPN9,
               @GPN10, @GPN11, @GPN12, @GPN13, @GPN14, @GPN15, @GPN16, @GPN0;
     GIGI_selection = 1;
@@ -263,6 +217,165 @@
 @object GenItemClass GPN15 = { GI_visMoniker = "Terrasse";       GII_identifier = 15; }
 @object GenItemClass GPN16 = { GI_visMoniker = "Garage";         GII_identifier = 16; }
 @object GenItemClass GPN0  = { GI_visMoniker = "(ohne Namen)";   GII_identifier = 0; }
+@end RoomToolUI;
+
+@start AreaToolUI, notDetachable;
+@object GenItemGroupClass GTAreaTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTAreaItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
+}
+@object GenItemClass GTAreaItem = {
+    GI_visMoniker = list { @GToolAreaMoniker };
+    GII_identifier = T_AREA;
+    ATTR_GEN_FOCUS_HELP = @HelpArea;
+}
+@end AreaToolUI;
+
+@start DoorToolUI, notDetachable;
+@object GenItemGroupClass GTDoorTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTDoorItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
+}
+@object GenItemClass GTDoorItem = {
+    GI_visMoniker = list { @GToolDoorMoniker };
+    GII_identifier = T_DOOR;
+    ATTR_GEN_FOCUS_HELP = @HelpDoor;
+}
+@object GenItemGroupClass GTDoorKind = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GPDK0, @GPDK1, @GPDK2, @GPDK3;
+    GIGI_selection = DK_SINGLE;
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_DOOR_KIND;
+    HINT_ITEM_GROUP_MINIMIZE_SIZE;
+    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
+}
+@object GenItemClass GPDK0 = { GI_visMoniker = "Dreht\237r";     GII_identifier = DK_SINGLE; }
+@object GenItemClass GPDK1 = { GI_visMoniker = "Doppelt\237r";   GII_identifier = DK_DOUBLE; }
+@object GenItemClass GPDK2 = { GI_visMoniker = "Schiebet\237r"; GII_identifier = DK_SLIDE; }
+@object GenItemClass GPDK3 = { GI_visMoniker = "Durchgang";      GII_identifier = DK_OPEN; }
+@object GenItemGroupClass GTDoorWidth = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GPD635, @GPD760, @GPD885, @GPD1010, @GPD1135, @GPD1260,
+              @GPD1510, @GPD1760, @GPD2010, @GPD2510;
+    GIGI_selection = 885;
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_DOOR_WIDTH;
+    HINT_ITEM_GROUP_MINIMIZE_SIZE;
+    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
+}
+@object GenItemClass GPD635  = { GI_visMoniker = "63,5 cm"; GII_identifier = 635; }
+@object GenItemClass GPD760  = { GI_visMoniker = "76 cm";   GII_identifier = 760; }
+@object GenItemClass GPD885  = { GI_visMoniker = "88,5 cm"; GII_identifier = 885; }
+@object GenItemClass GPD1010 = { GI_visMoniker = "1,01 m";  GII_identifier = 1010; }
+@object GenItemClass GPD1135 = { GI_visMoniker = "1,135 m"; GII_identifier = 1135; }
+@object GenItemClass GPD1260 = { GI_visMoniker = "1,26 m";  GII_identifier = 1260; }
+@object GenItemClass GPD1510 = { GI_visMoniker = "1,51 m";  GII_identifier = 1510; }
+@object GenItemClass GPD1760 = { GI_visMoniker = "1,76 m";  GII_identifier = 1760; }
+@object GenItemClass GPD2010 = { GI_visMoniker = "2,01 m";  GII_identifier = 2010; }
+@object GenItemClass GPD2510 = { GI_visMoniker = "2,51 m";  GII_identifier = 2510; }
+@end DoorToolUI;
+
+@start WindowToolUI, notDetachable;
+@object GenItemGroupClass GTWindowTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTWindowItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
+}
+@object GenItemClass GTWindowItem = {
+    GI_visMoniker = list { @GToolWindowMoniker };
+    GII_identifier = T_WINDOW;
+    ATTR_GEN_FOCUS_HELP = @HelpWindow;
+}
+@object GenItemGroupClass GTWindowWidth = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GPF510, @GPF635, @GPF885, @GPF1010, @GPF1260, @GPF1510,
+              @GPF1760, @GPF2010, @GPF2510, @GPF3010;
+    GIGI_selection = 1260;
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_WIN_WIDTH;
+    HINT_ITEM_GROUP_MINIMIZE_SIZE;
+    HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION;
+}
+@object GenItemClass GPF510  = { GI_visMoniker = "51 cm";   GII_identifier = 510; }
+@object GenItemClass GPF635  = { GI_visMoniker = "63,5 cm"; GII_identifier = 635; }
+@object GenItemClass GPF885  = { GI_visMoniker = "88,5 cm"; GII_identifier = 885; }
+@object GenItemClass GPF1010 = { GI_visMoniker = "1,01 m";  GII_identifier = 1010; }
+@object GenItemClass GPF1260 = { GI_visMoniker = "1,26 m";  GII_identifier = 1260; }
+@object GenItemClass GPF1510 = { GI_visMoniker = "1,51 m";  GII_identifier = 1510; }
+@object GenItemClass GPF1760 = { GI_visMoniker = "1,76 m";  GII_identifier = 1760; }
+@object GenItemClass GPF2010 = { GI_visMoniker = "2,01 m";  GII_identifier = 2010; }
+@object GenItemClass GPF2510 = { GI_visMoniker = "2,51 m";  GII_identifier = 2510; }
+@object GenItemClass GPF3010 = { GI_visMoniker = "3,01 m";  GII_identifier = 3010; }
+@end WindowToolUI;
+
+@start SymbolToolUI, notDetachable;
+@object GenItemGroupClass GTSymbolTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTSymbolItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
+}
+@object GenItemClass GTSymbolItem = {
+    GI_visMoniker = list { @GToolSymbolMoniker };
+    GII_identifier = T_SYMBOL;
+    ATTR_GEN_FOCUS_HELP = @HelpSymbol;
+}
+@object GenTriggerClass GTSymbolButton = {
+    GI_states = @default & ~GS_USABLE;
+    GI_visMoniker = "M\232bel...";
+    GTI_destination = process;
+    GTI_actionMsg = MSG_GP_OPEN_SYM;
+}
+@end SymbolToolUI;
+
+@start DimToolUI, notDetachable;
+@object GenItemGroupClass GTDimTool = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GTDimItem;
+    GIGI_behaviorType = GIGBT_EXCLUSIVE_NONE;   /* nochmal klicken = aus */
+    GIGI_destination = process;
+    GIGI_applyMsg = MSG_GP_SET_TOOL;
+    HINT_ITEM_GROUP_TOOLBOX_STYLE;
+}
+@object GenItemClass GTDimItem = {
+    GI_visMoniker = list { @GToolDimMoniker };
+    GII_identifier = T_DIM;
+    ATTR_GEN_FOCUS_HELP = @HelpDim;
+}
+@end DimToolUI;
+
+@start StringsUI, data;
+/* Namen fuer "Werkzeugleisten einrichten": Gruppen und ihre Teile */
+@chunk char GNWall[]   = "Grundriss: Wand";
+@chunk char GNRoom[]   = "Grundriss: Raum";
+@chunk char GNArea[]   = "Grundriss: Raumfl\212che";
+@chunk char GNDoor[]   = "Grundriss: T\237r";
+@chunk char GNWindow[] = "Grundriss: Fenster";
+@chunk char GNSymbol[] = "Grundriss: M\232bel";
+@chunk char GNDim[]    = "Grundriss: Ma\247";
+@chunk char GFTool[]   = "Werkzeug";
+@chunk char GFThick[]  = "Wanddicke";
+@chunk char GFName[]   = "Raumname";
+@chunk char GFKind[]   = "T\237rart";
+@chunk char GFWidth[]  = "Breite";
+@chunk char GFChoose[] = "Auswahlfenster";
+@end StringsUI;
+
+@start PlanUI;
 
 /* Statuszeile: Erklaerung des Werkzeugs, beim Ziehen die Masse */
 @object GenInteractionClass GPStatusLine = {

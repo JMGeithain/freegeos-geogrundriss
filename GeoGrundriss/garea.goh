@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     garea.goh  -  Raumflaeche, Raumbeschriftung, Raum- und
  *                           Moebelliste, Massstab umrechnen
  *
@@ -131,12 +131,11 @@ RoomArea(FPt *p, dword *area)
     for (i = 0; i < nWalls; i++) {
         h = walls[i].th / 2;
         if (!IsOrtho(&walls[i])) slant = TRUE;
-        /* Kanten samt Ueberstand; bei schraegen Waenden der Umriss */
+        /* Schritt 1: Kanten samt Ueberstand; bei schraegen Waenden der Umriss */
         AddCut(cutX, &nCutX, ((sdword) walls[i].a.x < (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) - h);
         AddCut(cutX, &nCutX, ((sdword) walls[i].a.x > (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) + h);
         AddCut(cutY, &nCutY, ((sdword) walls[i].a.y < (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) - h);
         AddCut(cutY, &nCutY, ((sdword) walls[i].a.y > (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) + h);
-        if (IsOrtho(&walls[i])) continue;
     }
     if (nCutX < 3 || nCutY < 3) return RA_OPEN;
     /* ein Streifen rundherum, an dem "offen" erkannt wird */
@@ -144,6 +143,7 @@ RoomArea(FPt *p, dword *area)
     AddCut(cutX, &nCutX, cutX[nCutX - 1] + 0x20000);
     AddCut(cutY, &nCutY, cutY[0] - 0x20000);
     AddCut(cutY, &nCutY, cutY[nCutY - 1] + 0x20000);
+    /* Schritt 2: feines Netz nur bei schraegen Waenden */
     if (slant) {
         mx = cutX[0]; h = (cutX[nCutX - 1] - mx) / (FINE_CUTS + 1);
         for (i = 1; i <= FINE_CUTS; i++) AddCut(cutX, &nCutX, mx + h * i);
@@ -159,7 +159,7 @@ RoomArea(FPt *p, dword *area)
     mh = MemAlloc(w * n, HF_SWAPABLE, HAF_LOCK | HAF_ZERO_INIT);
     cell = MemDeref(mh);
 
-    /* Felder unter Waenden kennzeichnen (Pruefpunkt: Feldmitte) */
+    /* Schritt 3: Felder unter Waenden kennzeichnen (Pruefpunkt: Feldmitte) */
     for (y = 0, c = cell; y < n; y++) {
         my = (sdword) cutY[y] + (sdword) (cutY[y + 1] - cutY[y]) / 2;
         for (x = 0; x < w; x++, c++) {
@@ -168,6 +168,7 @@ RoomArea(FPt *p, dword *area)
                 if (InWall(&walls[i], mx, my)) { *c = CE_WALL; break; }
         }
     }
+    /* angeklicktes Feld suchen */
     while ((sdword) cutX[cx + 1] < (sdword) p->x) cx++;
     while ((sdword) cutY[cy + 1] < (sdword) p->y) cy++;
     c = cell + cy * w + cx;
@@ -194,6 +195,8 @@ RoomArea(FPt *p, dword *area)
             }
         } while (more);
 
+        /* Schritt 4: Felder zusammenzaehlen; ein Feld am Rand heisst, dass
+         * der Raum irgendwo offen ist */
         *area = 0;
         for (y = 0, c = cell; y < n; y++) {
             rowMm = 0;                          /* Breite des Raums in dieser Zeile */
@@ -244,7 +247,7 @@ AddRoomLabel(FPt *c, dword area)
  *              die Flaeche, davor der Name. Moebel: das erste Teil jeder
  *              Gruppe traegt die Nummer des Stuecks.
  ***********************************************************************/
-static word symCount[NSYM];
+static word symCount[NSYM];             /* Stueckzahl je Moebel */
 
 static void
 BuildList(char *out, word max)
@@ -259,6 +262,7 @@ BuildList(char *out, word max)
     p = PutField(p, @StrList, 0);
     p = PutS(p, "\r");
     for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        /* Gruppe: das erste Teil verraet, was es ist */
         if (IsClass(o, (ClassStruct *) &GroupClass)) {
             k = FirstChild(o, TRUE);
             m = k ? GetMark(k, &id, &width) : 0;
@@ -275,6 +279,7 @@ BuildList(char *out, word max)
         @call ward::MSG_VIS_TEXT_GET_ALL_PTR(txt);
         /* letzte Zeile = Flaeche, alles davor = Name */
         for (q = txt + strlen(txt); q > txt && q[-1] != '\r'; q--) ;
+        /* "33,72" als 3372 lesen: Ziffern sammeln, Komma ueberspringen */
         cm2 = 0;
         for (z = q; (*z >= '0' && *z <= '9') || *z == ',' || *z == '.'; z++)
             if (*z != ',' && *z != '.') cm2 = cm2 * 10 + (*z - '0');
@@ -282,11 +287,11 @@ BuildList(char *out, word max)
         cm2 *= 100;                             /* zwei Nachkommastellen */
         p = PutS(p, "  ");
         if (q > txt) {
-            q[-1] = 0;
+            q[-1] = 0;                          /* Name endet vor der Flaeche */
             for (z = txt; *z; z++) if (*z == '\r') *z = ' ';
             p = PutS(p, txt);
         } else {
-            p = PutField(p, @StrList, 6);
+            p = PutField(p, @StrList, 6);       /* Raum ohne Namen */
         }
         p = PutS(p, ": ");
         p = PutM2(p, cm2);
@@ -308,6 +313,7 @@ BuildList(char *out, word max)
     p = PutField(p, @StrList, 2);
     p = PutS(p, "\r");
     if (!pieces) p = PutField(p, @StrList, 4);
+    /* nur Stuecke nennen, die vorkommen */
     for (i = 0; i < NSYM; i++) {
         if (!symCount[i] || p - out > max - 60) continue;
         p = PutS(p, "  ");

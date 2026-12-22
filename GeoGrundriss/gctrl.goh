@@ -1,0 +1,186 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
+ *  DATEI:     gctrl.goh  -  Steuerungen fuer die Werkzeuggruppen Wand,
+ *                           Raum, Raumflaeche, Tuer, Fenster, Moebel, Mass
+ *
+ *  Alle Gruppen benutzen dieselbe Klasse GPlanControlClass; GPCI_tool
+ *  sagt, welche es ist. GenControlClass baut daraus die Knoepfe, sobald
+ *  die Gruppe in einer sichtbaren Leiste steht, und merkt sich, welche
+ *  Teile der Benutzer ausgeblendet hat.
+ *
+ *  NEUE GRUPPE: Baustein und Steuerung in gplan.goh, eine Zeile in
+ *  parts[] und FillPart() hier, Eintraege in GDToolGroupList (gdraw.goh)
+ *  und in der Liste SELF_LOAD_OPTIONS (grundr.goc).
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *  2026 (c) Johannes Moeller, Syhra
+ *
+ ***********************************************************************/
+
+#pragma code_seg("CtrlCode")
+
+/* Teile einer Gruppe, je ein Bit */
+#define PF_TOOL     0x0001      /* Bildknopf des Werkzeugs */
+#define PF_LIST1    0x0002      /* erste Liste oder Knopf "Moebel..." */
+#define PF_LIST2    0x0004      /* zweite Liste (nur Tuer) */
+
+/* Teile in der Reihenfolge, in der sie in der Leiste stehen */
+static const GenControlChildInfo wallKids[]   = {
+    { OptrToChunk(@GTWallTool),    PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTWallThick),   PF_LIST1, GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo roomKids[]   = {
+    { OptrToChunk(@GTRoomTool),    PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTRoomName),    PF_LIST1, GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo areaKids[]   = {
+    { OptrToChunk(@GTAreaTool),    PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo doorKids[]   = {
+    { OptrToChunk(@GTDoorTool),    PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTDoorKind),    PF_LIST1, GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTDoorWidth),   PF_LIST2, GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo windowKids[] = {
+    { OptrToChunk(@GTWindowTool),  PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTWindowWidth), PF_LIST1, GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo symbolKids[] = {
+    { OptrToChunk(@GTSymbolTool),  PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE },
+    { OptrToChunk(@GTSymbolButton), PF_LIST1, GCCF_IS_DIRECTLY_A_FEATURE } };
+static const GenControlChildInfo dimKids[]    = {
+    { OptrToChunk(@GTDimTool),     PF_TOOL,  GCCF_IS_DIRECTLY_A_FEATURE } };
+
+/* dieselben Teile mit Namen fuer "Werkzeugleisten einrichten".
+ * Achtung: Die Reihenfolge muss den Bits entsprechen, PF_TOOL zuerst;
+ * sonst entfernt GenControlClass beim Ausblenden das falsche Teil. */
+static const GenControlFeaturesInfo wallFeat[]   = {
+    { OptrToChunk(@GTWallTool),     @GFTool,   0 },
+    { OptrToChunk(@GTWallThick),    @GFThick,  0 } };
+static const GenControlFeaturesInfo roomFeat[]   = {
+    { OptrToChunk(@GTRoomTool),     @GFTool,   0 },
+    { OptrToChunk(@GTRoomName),     @GFName,   0 } };
+static const GenControlFeaturesInfo areaFeat[]   = {
+    { OptrToChunk(@GTAreaTool),     @GFTool,   0 } };
+static const GenControlFeaturesInfo doorFeat[]   = {
+    { OptrToChunk(@GTDoorTool),     @GFTool,   0 },
+    { OptrToChunk(@GTDoorKind),     @GFKind,   0 },
+    { OptrToChunk(@GTDoorWidth),    @GFWidth,  0 } };
+static const GenControlFeaturesInfo windowFeat[] = {
+    { OptrToChunk(@GTWindowTool),   @GFTool,   0 },
+    { OptrToChunk(@GTWindowWidth),  @GFWidth,  0 } };
+static const GenControlFeaturesInfo symbolFeat[] = {
+    { OptrToChunk(@GTSymbolTool),   @GFTool,   0 },
+    { OptrToChunk(@GTSymbolButton), @GFChoose, 0 } };
+static const GenControlFeaturesInfo dimFeat[]    = {
+    { OptrToChunk(@GTDimTool),      @GFTool,   0 } };
+
+/* Schluessel in GEOS.INI fuer die Wahl des Benutzers */
+static const char keyWall[]   = "planWall";
+static const char keyRoom[]   = "planRoom";
+static const char keyArea[]   = "planArea";
+static const char keyDoor[]   = "planDoor";
+static const char keyWindow[] = "planWindow";
+static const char keySymbol[] = "planSymbol";
+static const char keyDim[]    = "planDim";
+
+/***********************************************************************
+ *              FillPart
+ ***********************************************************************
+ * ZWECK:       Bauplan einer Gruppe eintragen.
+ * PARAMETER:   info   Bauplan fuer GenControlClass
+ *              block  Baustein (Resource) mit den Knoepfen
+ *              key    Schluessel in GEOS.INI
+ *              name   Name der Gruppe
+ *              kids, feat, n   Teile, ihre Namen und Anzahl
+ ***********************************************************************/
+static void _near
+FillPart(GenControlBuildInfo *info, MemHandle block, const char *key, optr name,
+         const GenControlChildInfo *kids, const GenControlFeaturesInfo *feat, word n)
+{
+    memset(info, 0, sizeof(GenControlBuildInfo));
+    info->GCBI_initFileKey = key;
+    info->GCBI_controllerName = name;
+    info->GCBI_toolBlock = block;
+    info->GCBI_toolList = kids;
+    info->GCBI_toolCount = n;
+    info->GCBI_toolFeaturesList = feat;
+    info->GCBI_toolFeaturesCount = n;
+    info->GCBI_toolFeatures = (1 << n) - 1;     /* am Anfang alles zeigen */
+}
+
+/* GenControlClass fragt nach dem Bauplan */
+@method GPlanControlClass, MSG_GEN_CONTROL_GET_INFO
+{
+    switch (pself->GPCI_tool) {
+        case T_WALL:   FillPart(info, HandleOf(@GTWallTool), keyWall, @GNWall, wallKids, wallFeat, 2); break;
+        case T_ROOM:   FillPart(info, HandleOf(@GTRoomTool), keyRoom, @GNRoom, roomKids, roomFeat, 2); break;
+        case T_AREA:   FillPart(info, HandleOf(@GTAreaTool), keyArea, @GNArea, areaKids, areaFeat, 1); break;
+        case T_DOOR:   FillPart(info, HandleOf(@GTDoorTool), keyDoor, @GNDoor, doorKids, doorFeat, 3); break;
+        case T_WINDOW: FillPart(info, HandleOf(@GTWindowTool), keyWindow, @GNWindow, windowKids, windowFeat, 2); break;
+        case T_SYMBOL: FillPart(info, HandleOf(@GTSymbolTool), keySymbol, @GNSymbol, symbolKids, symbolFeat, 2); break;
+        default:       FillPart(info, HandleOf(@GTDimTool), keyDim, @GNDim, dimKids, dimFeat, 1); break;
+    }
+}
+
+/* Bildknopf des Werkzeugs t in der kopierten Gruppe finden */
+static optr _near
+ToolButton(MemHandle block, word t)
+{
+    switch (t) {
+        case T_WALL:   return ConstructOptr(block, OptrToChunk(@GTWallTool));
+        case T_ROOM:   return ConstructOptr(block, OptrToChunk(@GTRoomTool));
+        case T_AREA:   return ConstructOptr(block, OptrToChunk(@GTAreaTool));
+        case T_DOOR:   return ConstructOptr(block, OptrToChunk(@GTDoorTool));
+        case T_WINDOW: return ConstructOptr(block, OptrToChunk(@GTWindowTool));
+        case T_SYMBOL: return ConstructOptr(block, OptrToChunk(@GTSymbolTool));
+    }
+    return ConstructOptr(block, OptrToChunk(@GTDimTool));
+}
+
+static void _near
+PressButton(optr button, Boolean on, word t)
+{
+    if (on) @call button::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(t, FALSE);
+    else    @call button::MSG_GEN_ITEM_GROUP_SET_NONE_SELECTED(FALSE);
+}
+
+static void _near
+SetList(MemHandle block, ChunkHandle list, word value)
+{
+    optr o = ConstructOptr(block, list);
+
+    @call o::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(value, FALSE);
+}
+
+/***********************************************************************
+ *              MSG_GEN_CONTROL_TWEAK_DUPLICATED_TOOLBOX_UI
+ ***********************************************************************
+ * ZWECK:       Die Gruppe wird gerade in eine Leiste gebaut (beim Start
+ *              oder weil der Benutzer sie umsetzt). Die Kopie zeigt noch
+ *              die Vorgaben; hier bekommt sie die aktuellen Werte.
+ ***********************************************************************/
+@method GPlanControlClass, MSG_GEN_CONTROL_TWEAK_DUPLICATED_TOOLBOX_UI
+{
+    word t = pself->GPCI_tool;
+
+    PressButton(ToolButton(toolBlock, t), t == curTool, t);
+    switch (t) {
+        case T_WALL:   SetList(toolBlock, OptrToChunk(@GTWallThick), wallMm); break;
+        case T_ROOM:   SetList(toolBlock, OptrToChunk(@GTRoomName), roomName); break;
+        case T_WINDOW: SetList(toolBlock, OptrToChunk(@GTWindowWidth), winMm); break;
+        case T_DOOR:
+            SetList(toolBlock, OptrToChunk(@GTDoorKind), doorKind);
+            SetList(toolBlock, OptrToChunk(@GTDoorWidth), doorMm);
+            break;
+    }
+}
+
+/* ein anderes Werkzeug ist aktiv: Knopf ein- oder ausschalten, falls die
+ * Gruppe gerade in einer Leiste steht und der Knopf nicht ausgeblendet ist */
+@method GPlanControlClass, MSG_GPC_SHOW_TOOL
+{
+    TempGenControlInstance *ti = ObjVarFindData(oself, TEMP_GEN_CONTROL_INSTANCE);
+    word t = pself->GPCI_tool;
+
+    if (ti && ti->TGCI_toolBlock && (ti->TGCI_toolboxFeatures & PF_TOOL))
+        PressButton(ToolButton(ti->TGCI_toolBlock, t), t == tool, t);
+}
+
+#pragma code_seg()

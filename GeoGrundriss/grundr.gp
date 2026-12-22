@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+#  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
 #  DATEI:     grundr.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################
@@ -44,6 +44,13 @@ resource AttributeMenuUI ui-object
 resource TextMenuUI     ui-object
 resource ToolBarsUI     ui-object
 resource PlanUI         ui-object
+resource WallToolUI     ui-object read-only shared
+resource RoomToolUI     ui-object read-only shared
+resource AreaToolUI     ui-object read-only shared
+resource DoorToolUI     ui-object read-only shared
+resource WindowToolUI   ui-object read-only shared
+resource SymbolToolUI   ui-object read-only shared
+resource DimToolUI      ui-object read-only shared
 resource PlanDlgUI      ui-object
 resource PrevUI         ui-object
 resource ICONRESOURCE   lmem read-only shared
@@ -61,6 +68,7 @@ resource AreaCode       code read-only shared
 resource ToolCode       code read-only shared
 resource BuildCode      code read-only shared
 resource CmdCode        code read-only shared
+resource CtrlCode       code read-only shared
 
 # Klassen, die in der Dokumentdatei stehen (Reihenfolge nicht aendern)
 export GBodyClass
@@ -70,3 +78,4 @@ export GDocumentClass
 export GDisplayClass
 export GHeadClass
 export GPrevClass
+export GPlanControlClass

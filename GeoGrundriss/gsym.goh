@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.0 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
  *  DATEI:     gsym.goh  -  Moebel und Bauteile
  *
  *  Jedes Stueck ist eine kurze Liste einfacher Formen. Die Koordinaten
@@ -63,7 +63,12 @@ typedef struct {
     const SymEl *el;
 } SymDef;
 
-/* Kurzschreibweise fuer die Tabellen */
+/* Kurzschreibweise fuer die Tabellen. Angaben: linke, obere, rechte,
+ * untere Kante in Prozent, dann die Fuellung. (0,0) ist hinten links;
+ * die Rueckseite (y = 0) steht an der Wand. Spaetere Formen liegen ueber
+ * frueheren. Beispiel Sessel:
+ *    O(0,0,100,100,C_SOFT)    runder Umriss ueber die ganze Groesse
+ *    R(18,28,82,96,C_WHT)     Sitzflaeche, vorn fast bis zur Kante */
 #define R(a,b,c,d,f)  { E_RECT, a, b, c, d, f }
 #define O(a,b,c,d,f)  { E_ROUND, a, b, c, d, f }
 #define E(a,b,c,d,f)  { E_ELL, a, b, c, d, f }
@@ -322,7 +327,7 @@ InsertSymbol(word id, FPt *c, FPt *u, sdword wm, sdword hm)
     word mark = MARK_SYMBOL, k, n = 0;
     ClassStruct *class;
 
-    v.x = -(sdword) u->y;               /* y-Achse des Stuecks */
+    v.x = -(sdword) u->y;               /* y-Achse des Stuecks: u um 90 Grad */
     v.y = u->x;
     Deselect();
     for (e = syms[id].el; e->t != E_END; e++) {
@@ -336,6 +341,7 @@ InsertSymbol(word id, FPt *c, FPt *u, sdword wm, sdword hm)
                 x = (sdword) x - (sdword) ew / 2 + (sdword) ew / (e->f + 1) * k;
                 ew = 0;
             }
+            /* von der Mitte des Stuecks x nach rechts, y nach vorn */
             Along(&m, c, u, x);
             Along(&m, &m, &v, y);
             switch (e->t) {
@@ -345,11 +351,12 @@ InsertSymbol(word id, FPt *c, FPt *u, sdword wm, sdword hm)
                 default:      class = (ClassStruct *) &LineClass; break;
             }
             fill = (e->t >= E_LINE) ? C_NONE : e->f;
+            /* "Farbige Moebel" aus: Holz, Stoff usw. werden weiss */
             if (!(opts & OP_COLOR) && fill > C_WHT && fill < C_DARK) fill = C_WHT;
             line = C_BLK;
             o = NewShape(class, &m, ew, eh, u);
             /* Haarlinie; das erste Teil traegt die Nummer des Stuecks */
-            SetStyle(o, fill, line, 0x4000, LE_BUTTCAP, mark, id);
+            SetStyle(o, fill, line, HAIRLINE, LE_BUTTCAP, mark, id);
             mark = 0;
             AddShape(o);
             /* Eckenradius: ein Viertel der kuerzeren Seite; GrObj nimmt ihn
@@ -380,12 +387,14 @@ DrawSymbol(GStateHandle gs, word id, sword x0, sword y0, sword w, sword h)
 
     GrSetLineWidth(gs, 0);
     for (e = syms[id].el; e->t != E_END; e++) {
+        /* Prozent -> Bildpunkte */
         x1 = x0 + (sword) ((sdword) w * e->x1 / 100);
         x2 = x0 + (sword) ((sdword) w * e->x2 / 100);
         y1 = y0 + (sword) ((sdword) h * e->y1 / 100);
         y2 = y0 + (sword) ((sdword) h * e->y2 / 100);
         r = (x2 - x1 < y2 - y1 ? x2 - x1 : y2 - y1) / 4 + 1;
         f = e->f;
+        /* erst die Flaeche, dann der Umriss */
         if (e->t < E_LINE && f != C_NONE) {
             GrSetAreaColor(gs, CF_RGB, rgb[f][0], rgb[f][1], rgb[f][2]);
             if (e->t == E_RECT) GrFillRect(gs, x1, y1, x2, y2);
@@ -422,6 +431,7 @@ DrawSymbol(GStateHandle gs, word id, sword x0, sword y0, sword w, sword h)
     @send self::MSG_VIS_INVALIDATE();
 }
 
+/* Vorschau zeichnen: Stueck mittig, 8 Bildpunkte Rand */
 @method GPrevClass, MSG_VIS_DRAW
 {
     word  aw = PREV_W - 16, ah = PREV_H - 16;
