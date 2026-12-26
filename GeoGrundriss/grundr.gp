@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
+#  PROJEKT:   GeoGrundriss 1.2 fuer FreeGEOS
 #  DATEI:     grundr.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################

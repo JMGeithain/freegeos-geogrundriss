@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.2 fuer FreeGEOS
  *  DATEI:     grundr.goc  -  Hauptdatei: Typen, Klassen, Variablen,
  *                            Programm- und Dokumentobjekte
  *
@@ -431,7 +431,7 @@ static Boolean haveLast = FALSE;
     HINT_CENTER_CHILDREN_HORIZONTALLY;
 }
 @object GenGlyphClass GDAbout1 = { GI_visMoniker = "GeoGrundriss"; }
-@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.1"; }
+@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.2"; }
 @object GenGlyphClass GDAboutLogo = { GI_visMoniker = list { @MAboutLogo }; }
 @object GenGlyphClass GDAbout4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass GDAbout5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }

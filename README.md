@@ -107,6 +107,8 @@ pmake grundr.geo grundrec.geo
 
 ## Änderungen
 
+- **1.2** – löscht den Abschnitt `[GeoGrundriss Leisten]` von 1.0 aus der
+  `GEOS.INI`, den niemand mehr braucht.
 - **1.1** – sieben eigene Werkzeuggruppen statt einer festen Leiste,
   schwebender Werkzeugkasten bricht um, ausführlichere Kommentare. Eine in
   1.0 gesicherte Leisten-Anordnung wird nicht übernommen.

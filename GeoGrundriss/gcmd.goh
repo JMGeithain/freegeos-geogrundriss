@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoGrundriss 1.1 fuer FreeGEOS
+ *  PROJEKT:   GeoGrundriss 1.2 fuer FreeGEOS
  *  DATEI:     gcmd.goh  -  Befehle aus Menue und Leiste "Grundriss" und
  *                          aus den Dialogen (Prozess-Thread)
  *
@@ -345,6 +345,9 @@ SelectSymbol(word id, Boolean tool)
 {
     word n;
 
+    /* Leisten-Anordnung von Version 1.0: liest niemand mehr, braucht aber
+     * Platz in der GEOS.INI */
+    InitFileDeleteCategory("GeoGrundriss Leisten");
     TokenDefineToken(TOKEN_CHARS('G', 'G', 'R', 'D'), MANUF_ID, @GDocMonikerList, 0);
     @callsuper();
     CatStart(0, &n);

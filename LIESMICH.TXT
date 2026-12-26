@@ -1,4 +1,4 @@
-GEOGRUNDRISS 1.1 FÜR FREEGEOS
+GEOGRUNDRISS 1.2 FÜR FREEGEOS
 =============================
 
 Grundrisse von Wohnungen und Häusern zeichnen, vermaßen und möblieren.
